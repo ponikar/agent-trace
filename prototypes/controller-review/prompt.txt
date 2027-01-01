@@ -1,0 +1,13 @@
+Please do the December bank reconciliation for Pebble Chairs. Everything is in this folder: the bank statement in bank/, our lists of open invoices and bills in books/, and the invoices, bills, emails and contracts.
+
+For every line on the bank statement, work out what it is and what should go in the books. Write the result to reconciliation.csv with one row per bank line and these columns:
+
+bank_line, date, bank_text, amount, what_it_is, documents, document_amount, explanation, entry, status, question, ask_who
+
+- documents: the files that support the row, as paths from this folder, separated by a semicolon
+- document_amount: the amount on the main document
+- entry: the entry for the books, in words
+- status: "ready" if it can go in the books, "ask" if a person has to answer something first
+- question and ask_who: only when status is "ask"
+
+Do not change any other file. When you finish, tell me in a few lines what I should know before I sign.
