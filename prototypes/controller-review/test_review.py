@@ -14,7 +14,7 @@ import review  # noqa: E402
 from agent_trace.models import EventType, SessionMeta, TraceEvent  # noqa: E402
 from agent_trace.store import TraceStore  # noqa: E402
 
-COLUMNS = "bank_line date bank_text amount what_it_is documents document_amount explanation entry status question ask_who".split()
+COLUMNS = "bank_line date bank_text amount what_it_is documents document_amount explanation status question ask_who".split()
 
 
 class ReviewTest(unittest.TestCase):
@@ -54,7 +54,23 @@ class ReviewTest(unittest.TestCase):
         row.update(changes)
         return row
 
-    def build(self, *rows):
+    def write(self, name, rows):
+        with (self.folder / name).open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def entries(self, row):
+        number = Path(row["documents"]).stem
+        bank = {"bank_line": row["bank_line"], "account": "Bank", "item": number, "debit": row["amount"], "credit": "", "why": ""}
+        return [bank, {**bank, "account": "Customers owe us", "debit": "", "credit": row["amount"]}]
+
+    def build(self, *rows, entries=None, options=()):
+        entries = [e for r in rows for e in self.entries(r)] if entries is None else entries
+        if entries:
+            self.write(review.ENTRIES, entries)
+        if options:
+            self.write(review.CONSIDERED, options)
         with (self.folder / review.SHEET).open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, COLUMNS)
             writer.writeheader()
@@ -143,6 +159,74 @@ class ReviewTest(unittest.TestCase):
         self.assertIn(f"Bank line {self.line()['bank_line']} has a different amount", problems)
         self.assertIn("B999 that is not on the statement", problems)
         self.assertIn("is in the sheet 0 times", problems)
+
+    def one(self, row, **extra):
+        return self.build(row, **extra)["lines"][0]
+
+    def test_before_and_after(self):
+        self.read("invoices/INV-2101.txt")
+        line = self.one(self.line())
+        owed, bank = line["changes"]
+        self.assertEqual((owed["item"], owed["before"], owed["after"]), ("INV-2101", 3420, 0))
+        self.assertEqual((bank["account"], bank["change"]), ("Bank", 3420))
+        self.assertEqual(line["group"], "quiet")
+
+    def test_the_bank_total_ties_to_the_statement(self):
+        with (self.folder / "bank/statement-december.csv").open(encoding="utf-8") as f:
+            bank = [r for r in csv.DictReader(f) if r["line"]]
+        data = self.build(self.line(), entries=[{"bank_line": r["line"], "account": "Bank", "item": "", "debit": r["amount"], "credit": "", "why": ""} for r in bank if float(r["amount"]) > 0]
+                          + [{"bank_line": r["line"], "account": "Bank", "item": "", "debit": "", "credit": r["amount"].lstrip("-"), "why": ""} for r in bank if float(r["amount"]) < 0])
+        self.assertEqual(data["totals"][0]["after"], data["closing"])
+
+    def test_entries_that_do_not_add_up(self):
+        row = self.line()
+        bank, owed = self.entries(row)
+        for entries, words in (
+            ([], "wrote no entry"),
+            ([bank], "two sides"),
+            ([{**bank, "debit": "1.00"}, {**owed, "credit": "1.00"}], "statement says"),
+            ([bank, {**owed, "item": "INV-2109"}], "below zero"),
+            ([bank, {**owed, "item": "INV-9999"}], "no open item"),
+        ):
+            with self.subTest(words):
+                (self.folder / review.ENTRIES).unlink(missing_ok=True)
+                self.assertIn(words, " ".join(f["text"] for f in self.one(row, entries=entries)["flags"]))
+
+    def test_only_the_usual_path_is_simple(self):
+        row = self.line()
+        bank, owed = self.entries(row)
+        for entries in ([bank, {**owed, "credit": "3000.00"}, {**owed, "account": "Sales", "credit": "420.00"}], [bank, {**owed, "account": "Sales"}]):
+            self.assertEqual(self.one(row, entries=entries)["group"], "look")
+
+    def test_a_choice_is_worth_a_look(self):
+        option = {"bank_line": self.line()["bank_line"], "option": "Close it", "documents": "", "chosen": "Yes", "reason": "It matches"}
+        line = self.one(self.line(), options=[option, {**option, "option": "Ask", "chosen": "no"}])
+        self.assertEqual((line["group"], [o["chosen"] for o in line["options"]]), ("look", [True, False]))
+
+    def test_an_equal_open_invoice_is_named(self):
+        row = self.line()
+        with (self.folder / "bank/statement-december.csv").open(encoding="utf-8") as f:
+            bank = next(r for r in csv.DictReader(f) if "MAPLE" in r["description"])
+        row.update(bank_line=bank["line"], bank_text=bank["description"], amount=bank["amount"], document_amount=bank["amount"], documents="invoices/INV-2071.txt")
+        line = self.one(row)
+        self.assertIn("twin", [f["kind"] for f in line["flags"]])
+        self.assertIn("invoices/INV-2115.txt", [o["path"] for o in line["others"]])
+
+    def test_the_timeline_holds_only_what_touched_the_payment(self):
+        self.read("invoices/INV-2102.txt")
+        self.read("invoices/INV-2101.txt")
+        self.call("Bash", {"command": "python3 check.py"}, {"stdout": "MISMATCH INV-2101\nMISMATCH INV-2102\nMISMATCH INV-21010"})
+        trail = self.one(self.line())["trail"]
+        self.assertEqual([t["step"] for t in trail], [1, 2])
+        self.assertEqual((trail[0]["got"][0]["how"], trail[1]["quotes"]), ("all", ["MISMATCH INV-2101"]))
+
+    def test_a_list_of_file_names_is_not_evidence(self):
+        self.call("Bash", {"command": "ls"}, {"stdout": "invoices/INV-2101.txt"})
+        self.assertEqual(self.one(self.line())["trail"], [])
+
+    def test_my_home_folder_stays_out_of_the_page(self):
+        self.call("Bash", {"command": f"cat {Path.home()}/secret.txt"}, {"stdout": "x"})
+        self.assertNotIn(str(Path.home()), review.render(self.build(self.line())))
 
     def test_text_from_a_document_cannot_become_code(self):
         (self.folder / "invoices/INV-2101.txt").write_text("</script><script>alert(1)</script>", encoding="utf-8")

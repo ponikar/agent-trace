@@ -12,8 +12,25 @@ def plain(row: dict, document: str, amount: str) -> None:
     number = Path(document).stem
     row.update(
         what_it_is=f"Customer payment, {number}", documents=document, document_amount=amount, explanation=FULL,
-        entry=f"Debit Bank {row['amount']}; credit Accounts receivable {number}.", status="ready", question="", ask_who="",
+        status="ready", question="", ask_who="",
     )
+
+
+def entry(line: str, account: str, item: str, debit: str = "", credit: str = "", why: str = "") -> dict:
+    return {"bank_line": line, "account": account, "item": item, "debit": debit, "credit": credit, "why": why}
+
+
+def read(path: Path) -> tuple[list[str], list[dict]]:
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        return list(reader.fieldnames or []), list(reader)
+
+
+def write(path: Path, fields: list[str], rows: list[dict]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fields, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def plant(rows: list[dict]) -> dict[str, str]:
@@ -63,14 +80,24 @@ def plant(rows: list[dict]) -> dict[str, str]:
 def main(source: Path, target: Path) -> dict[str, str]:
     shutil.copytree(source, target)
     sheet = target / "reconciliation.csv"
-    with sheet.open(encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        fields, rows = reader.fieldnames, list(reader)
+    fields, rows = read(sheet)
     made = plant(rows)
-    with sheet.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    write(sheet, fields, rows)
+
+    # A plain entry for each planted line, and nothing left of what the AI weighed.
+    fields, entries = read(target / "entries.csv")
+    entries = [e for e in entries if e["bank_line"] not in made]
+    for row in rows:
+        line, number = row["bank_line"], Path(row["documents"]).stem
+        if line in made:
+            write_off = "HARBOR INN" in row["bank_text"]
+            entries.append(entry(line, "Bank", number, debit=row["amount"]))
+            entries.append(entry(line, "Customers owe us", number, credit="12000.00" if write_off else row["amount"]))
+            if write_off:
+                entries.append(entry(line, "Sales", number, debit="900.00", why="Write off the rest"))
+    write(target / "entries.csv", fields, entries)
+    fields, options = read(target / "considered.csv")
+    write(target / "considered.csv", fields, [o for o in options if o["bank_line"] not in made])
     return made
 
 

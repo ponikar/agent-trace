@@ -25,6 +25,19 @@ from agent_trace.models import EventType  # noqa: E402
 from agent_trace.store import TraceStore  # noqa: E402
 
 SHEET = "reconciliation.csv"
+ENTRIES = "entries.csv"
+CONSIDERED = "considered.csv"
+OWN_FILES = {SHEET, ENTRIES, CONSIDERED}
+INVOICES = "books/open-invoices.csv"
+BILLS = "books/open-bills.csv"
+BANK, OWED_TO_US, WE_OWE = "Bank", "Customers owe us", "We owe suppliers"
+DEBIT_ACCOUNTS = {BANK, OWED_TO_US, "Costs", "Fees"}
+PLACES = {
+    "bank": "the bank statement", "books": "your lists", "invoices": "the invoices",
+    "bills": "the bills", "emails": "the emails", "contracts": "the contracts",
+}
+TOTAL = re.compile(r"\b(total|amount to pay|paid to)\b", re.I)
+SCRIPTS = (".py", ".js", ".sh")
 STATEMENT_GLOB = "bank/statement*.csv"
 NAMES = {"claude": "Claude", "codex": "Codex"}
 WRITES = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
@@ -112,11 +125,11 @@ class Recording:
         folder = path.rsplit("/", 1)[0]
         return path in text or Path(path).name in text or re.search(rf"\b{re.escape(folder)}\b(?!/[\w.-]+\.\w)", text) is not None
 
-    def seen_lines(self, path: str, lines: list[str], common: Counter) -> set[int]:
+    def seen_lines(self, path: str, lines: list[str], common: Counter, calls: list | None = None) -> set[int]:
         """Which lines of the file came back to the AI in some result."""
         whole = "\n".join(lines).strip()
         seen: set[int] = set()
-        for call in self.reads:
+        for call in self.reads if calls is None else calls:
             if whole and whole in call["shown"]:
                 return set(range(len(lines)))
             shown = None
@@ -148,7 +161,7 @@ class Recording:
         ran = " ".join(s for c in self.calls if c["tool"] == "Bash" for s in strings(c["args"]))
         return any(
             c["tool"] == "Write"
-            and str(c["args"].get("file_path", "")).endswith((".py", ".js", ".sh"))
+            and str(c["args"].get("file_path", "")).endswith(SCRIPTS)
             and Path(c["args"]["file_path"]).name in ran
             and self.names({"args": c["args"].get("content", "")}, path)
             for c in self.calls
@@ -159,7 +172,7 @@ def read_documents(folder: Path) -> dict[str, list[str]]:
     found = {}
     for path in sorted(folder.rglob("*")):
         name = path.relative_to(folder).as_posix()
-        if path.is_file() and path.suffix in TEXT_FILES and not name.startswith(".") and name != SHEET:
+        if path.is_file() and path.suffix in TEXT_FILES and not name.startswith(".") and name not in OWN_FILES:
             found[name] = path.read_text(encoding="utf-8", errors="replace").splitlines()
     return found
 
@@ -200,6 +213,13 @@ class Folders:
         ]
 
 
+def stated_total(lines: list[str], claimed: Decimal | None) -> Decimal | None:
+    """The amount a document asks for: the one the AI named if it is there, or the one on the total line."""
+    if claimed is not None and abs(claimed) in {money(m) for line in lines for m in MONEY.findall(line)}:
+        return abs(claimed)
+    return next((money(MONEY.findall(line)[-1]) for line in lines if TOTAL.search(line) and MONEY.search(line)), None)
+
+
 def check_row(row: dict, documents: dict, folders: Folders, recording: Recording, used: Counter, who: str) -> dict:
     paths = [p.strip() for p in (row.get("documents") or "").split(";") if p.strip()]
     said = " ".join(row.get(k) or "" for k in ("what_it_is", "explanation", "entry", "question"))
@@ -208,12 +228,12 @@ def check_row(row: dict, documents: dict, folders: Folders, recording: Recording
     for path in paths:
         lines = documents.get(path)
         if lines is None:
-            docs.append({"path": path, "state": "missing", "lines": [], "seen": [], "odd": []})
+            docs.append({"path": path, "state": "missing", "seen": [], "odd": []})
             flags.append({"kind": "missing", "text": f"{who} points to {path}, and that file is not in the folder."})
             continue
         state, seen = recording.evidence(path, lines, folders.lines)
         odd = folders.odd_lines(path, lines, known)
-        docs.append({"path": path, "state": state, "lines": lines, "seen": sorted(seen), "odd": odd})
+        docs.append({"path": path, "state": state, "seen": sorted(seen), "odd": odd, "total": stated_total(lines, money(row.get("document_amount", "")))})
         name = Path(path).stem
         if state == "never":
             flags.append({"kind": "never", "text": f"{who} gives {name} as the support, and the recording shows no sign that it was opened."})
@@ -230,7 +250,7 @@ def check_row(row: dict, documents: dict, folders: Folders, recording: Recording
 
     amount = money(row.get("amount", ""))
     stated = money(row.get("document_amount", ""))
-    texts = [x for d in docs for x in d["lines"]]
+    texts = [x for d in docs for x in documents.get(d["path"], [])]
     if stated is not None and texts:
         found = {money(m) for line in texts for m in MONEY.findall(line)}
         if abs(stated) not in found:
@@ -244,7 +264,7 @@ def check_row(row: dict, documents: dict, folders: Folders, recording: Recording
             flags.append({"kind": "twice", "text": f"{Path(path).stem} is used for {used[path]} bank lines."})
 
     return {
-        **{k: (row.get(k) or "") for k in ("bank_line", "date", "bank_text", "amount", "what_it_is", "explanation", "entry", "question", "ask_who")},
+        **{k: (row.get(k) or "") for k in ("bank_line", "date", "bank_text", "amount", "what_it_is", "explanation", "question", "ask_who")},
         "group": "ask" if row.get("status") != "ready" else "look" if flags else "quiet",
         "flags": flags,
         "docs": docs,
@@ -272,38 +292,226 @@ def check_total(rows: list[dict], folder: Path) -> list[str]:
     return wrong
 
 
-def plain_steps(recording: Recording, documents: dict, who: str) -> list[dict]:
-    steps: list[dict] = []
-    for call in recording.calls:
-        args, tool = call["args"], call["tool"]
-        target = str(args.get("file_path") or "")
-        name = next((p for p in [*documents, SHEET] if target.endswith("/" + p) or target == p), Path(target).name)
-        raw = str(args.get("command") or args.get("content") or args.get("pattern") or target)
-        if tool == "Read":
-            kind, text = "open", name
-        elif tool == "Write" and name == SHEET:
-            kind, text = "sheet", "Wrote the reconciliation sheet"
-        elif tool in WRITES:
-            kind, text = "script", f"Wrote a file of its own, {name}"
-        elif tool in ("Glob", "Grep"):
-            kind, text = "search", f"Searched the files for “{args.get('pattern', '')}”"
-        elif tool == "Bash":
-            kind, text = "run", args.get("description") or "Ran a command"
-        else:
-            kind, text = "other", f"Used {tool}"
-        if not call["answered"]:
-            text, kind = f"{text if kind != 'open' else 'Open ' + text} (it did not run, or no result was recorded)", "gap"
-        elif call["failed"]:
-            text, kind = f"{text if kind != 'open' else 'Open ' + text} (this failed)", "failed"
-        if kind == "open" and steps and steps[-1]["kind"] == "open":
-            steps[-1]["files"].append(text)
+def split(text: str | None) -> list[str]:
+    return [p.strip() for p in (text or "").split(";") if p.strip()]
+
+
+def read_csv(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+class Books:
+    """What the books said before, and the AI's entries on top of them."""
+
+    def __init__(self, folder: Path, entries: list[dict]) -> None:
+        self.items: dict[str, dict] = {}
+        self.before: dict[str, Decimal] = {BANK: Decimal(0), OWED_TO_US: Decimal(0), WE_OWE: Decimal(0)}
+        for file, key, name, account in ((INVOICES, "invoice", "customer", OWED_TO_US), (BILLS, "bill", "supplier", WE_OWE)):
+            for row in read_csv(folder / file):
+                amount = money(row.get("amount", "")) or Decimal(0)
+                self.items[row[key]] = {"account": account, "name": row.get(name, ""), "amount": amount, "file": file}
+                self.before[account] += amount
+        self.statement = next(iter(sorted(folder.glob(STATEMENT_GLOB))), None)
+        rows = read_csv(self.statement) if self.statement else []
+        self.bank = {r["line"]: money(r["amount"]) for r in rows if r.get("line")}
+        self.closing = money(rows[-1].get("balance", "")) if rows else None
+        if rows and not rows[0].get("line"):
+            self.before[BANK] = money(rows[0].get("balance", "")) or Decimal(0)
+        self.entries: dict[str, list[dict]] = {}
+        for row in entries:
+            debit, credit = money(row.get("debit", "")) or Decimal(0), money(row.get("credit", "")) or Decimal(0)
+            self.entries.setdefault(row.get("bank_line", ""), []).append({
+                "account": (row.get("account") or "").strip(),
+                "item": (row.get("item") or "").strip(),
+                "why": (row.get("why") or "").strip(),
+                "net": debit - credit,
+            })
+        self.now = {no: item["amount"] for no, item in self.items.items()}
+        self.loose: dict[str, Decimal] = {}
+
+    def natural(self, account: str, net: Decimal) -> Decimal:
+        """Debits add to what we own or spend. Credits add to what we owe or earn."""
+        return net if account in DEBIT_ACCOUNTS else -net
+
+    def change(self, line: str) -> list[dict]:
+        """Before and after for each thing this bank line touches. Call once per line, in order."""
+        grouped: dict[tuple[str, str], dict] = {}
+        for entry in self.entries.get(line, []):
+            listed = self.items.get(entry["item"])
+            known = listed is not None and listed["account"] == entry["account"]
+            key = (entry["account"], entry["item"] if entry["account"] != BANK else "")
+            row = grouped.setdefault(key, {
+                "account": entry["account"], "item": entry["item"], "name": listed["name"] if listed else "",
+                "before": self.now[entry["item"]] if known else None, "parts": [], "listed": known,
+            })
+            row["parts"].append({"amount": self.natural(entry["account"], entry["net"]), "why": entry["why"]})
+        for (account, item), row in grouped.items():
+            row["change"] = sum((p["amount"] for p in row["parts"]), Decimal(0))
+            if row["listed"]:
+                row["after"] = self.now[item] = row["before"] + row["change"]
+            elif account in (OWED_TO_US, WE_OWE):
+                self.loose[item] = self.loose.get(item, Decimal(0)) + row["change"]
+        order = [OWED_TO_US, WE_OWE, BANK]
+        return sorted(grouped.values(), key=lambda r: order.index(r["account"]) if r["account"] in order else len(order))
+
+    def problems(self, line: str, amount: Decimal | None, changes: list[dict], who: str) -> list[dict]:
+        entries = self.entries.get(line, [])
+        if not entries:
+            return [{"kind": "entry", "text": f"{who} wrote no entry for this line."}]
+        found = []
+        off = sum((e["net"] for e in entries), Decimal(0))
+        if off:
+            found.append({"kind": "entry", "text": f"The two sides of the entry differ by {abs(off):,.2f}."})
+        bank = sum((e["net"] for e in entries if e["account"] == BANK), Decimal(0))
+        actual = self.bank.get(line, amount)
+        if actual is not None and bank != actual:
+            found.append({"kind": "entry", "text": f"The entry moves {bank:,.2f} in the bank account. The statement says {actual:,.2f}."})
+        for row in changes:
+            if row["listed"] and row["after"] < 0:
+                found.append({"kind": "entry", "text": f"After this, {row['item']} is {abs(row['after']):,.2f} below zero. It is settled more than once, or for too much."})
+            if not row["listed"] and row["account"] in (OWED_TO_US, WE_OWE):
+                found.append({"kind": "entry", "text": f"The entry uses “{row['item']}”, and the books have no open item with that name."})
+        return found
+
+    def twins(self, named: list[str], who: str) -> list[dict]:
+        """Another open item for the same name and amount, which the AI never mentioned."""
+        numbers = {Path(p).stem for p in named}
+        return [
+            {"kind": "twin", "text": f"{no} is also open for {item['name']}, for the same {item['amount']:,.2f}. {who} did not mention it."}
+            for no, item in self.items.items()
+            if no not in numbers
+            and any(n in self.items and (self.items[n]["name"], self.items[n]["amount"]) == (item["name"], item["amount"]) for n in numbers)
+        ]
+
+    def totals(self) -> list[dict]:
+        moved: dict[str, dict] = {}
+        for entries in self.entries.values():
+            for e in entries:
+                amount = self.natural(e["account"], e["net"])
+                row = moved.setdefault(e["account"], {"up": Decimal(0), "down": Decimal(0), "lines": 0})
+                row["up" if amount > 0 else "down"] += amount
+        rows = []
+        for account in [*self.before, *(a for a in moved if a not in self.before)]:
+            row = moved.get(account, {"up": Decimal(0), "down": Decimal(0)})
+            before = self.before.get(account)
+            after = None if before is None else before + row["up"] + row["down"]
+            rows.append({"account": account, "before": before, "up": row["up"], "down": row["down"], "after": after})
+        return rows
+
+    def left_open(self) -> list[dict]:
+        listed = [{"item": no, "name": self.items[no]["name"], "amount": left} for no, left in self.now.items() if left]
+        return listed + [{"item": item, "name": "", "amount": left} for item, left in self.loose.items() if left]
+
+
+def off_the_path(line: dict, changes: list[dict]) -> list[dict]:
+    """The usual path: the bank text names one open item, for that amount, and the payment closes it."""
+    listed = [c for c in changes if c["listed"]]
+    others = [c["account"] for c in changes if not c["listed"] and c["account"] != BANK]
+    if len(listed) != 1 or listed[0]["item"] not in line["bank_text"]:
+        return [{"kind": "path", "text": "The bank text does not name one open invoice or bill."}]
+    if others:
+        return [{"kind": "path", "text": f"This also changes {' and '.join(others)}."}]
+    if listed[0]["after"]:
+        return [{"kind": "path", "text": f"{listed[0]['item']} stays open for {listed[0]['after']:,.2f}."}]
+    return []
+
+
+def describe(call: dict, documents: dict, who: str) -> str:
+    args, tool = call["args"], call["tool"]
+    target = str(args.get("file_path") or "")
+    name = next((p for p in documents if target.endswith("/" + p) or target == p), Path(target).name)
+    command = str(args.get("command") or "")
+    if tool == "Read":
+        return f"Opened {name}"
+    if tool in WRITES:
+        if name in OWN_FILES:
+            return f"Wrote {name}"
+        return f"{'Wrote' if tool == 'Write' else 'Changed'} its own script, {name}" if name.endswith(SCRIPTS) else f"Wrote {name}"
+    if tool == "Glob":
+        return "Listed the files"
+    if tool == "Grep":
+        return "Searched the files"
+    if tool == "Bash":
+        script = re.search(r"python[\d.]*\s+(?:-\S+\s+)*(\S+\.py)\b", command)
+        if script:
+            return f"Ran its own script, {Path(script[1]).name}"
+        if args.get("description"):
+            return str(args["description"])
+        places = [p for p in PLACES if re.search(rf"(?<![\w-]){p}(?![\w-])", command)]
+        if places:
+            return f"Looked through {' and '.join([', '.join(PLACES[p] for p in places[:-1]), PLACES[places[-1]]] if places[1:] else [PLACES[places[0]]])}"
+        return "Listed the files" if re.match(r"\s*(find|ls)\b", command) else "Ran a command"
+    return f"Used {tool}"
+
+
+def trail(paths: list[str], keys: list[str], documents: dict, folders: Folders, recording: Recording, who: str) -> list[dict]:
+    """The recorded moments that touched this payment, oldest first."""
+    events = []
+    for number, call in enumerate(recording.calls):
+        if call["tool"] in WRITES or not call["answered"] or call["failed"]:
             continue
-        steps.append({"kind": kind, "text": text, "files": [text] if kind == "open" else [], "note": f"The output was too long. {who} was shown only the first part of it." if call["preview"] else "", "raw": raw.replace(f"{recording.folder}/", "").replace(str(recording.folder), ".")[:6000], "time": call["time"]})
-    for step in steps:
-        if step["kind"] == "open":
-            n = len(step["files"])
-            step["text"] = f"Opened {step['files'][0]}" if n == 1 else f"Opened {n} files"
-            step["raw"] = "\n".join(step["files"])
+        got = []
+        for path in paths:
+            lines = documents.get(path)
+            if lines is None:
+                continue
+            seen = recording.seen_lines(path, lines, folders.lines, [call])
+            unique = {i for i, line in enumerate(lines) if line.strip() and folders.lines[line.strip()] == 1}
+            name = Path(path).stem
+            if seen and unique <= seen:
+                got.append({"path": path, "how": "all", "text": f"{name}: all of it came back"})
+            elif seen:
+                got.append({"path": path, "how": "some", "text": f"{name}: {len(seen)} of its {sum(1 for x in lines if x.strip())} lines came back"})
+            elif call["preview"] and recording.names(call, path):
+                got.append({"path": path, "how": "none", "text": f"The output was too long. {name} was not in the part {who} got"})
+        shown = call["shown"].splitlines()
+        # A line of a source file is covered above. What is left is what a script or search said about it.
+        quotes = [] if any(g["how"] != "none" for g in got) else [
+            line.strip()[:220] for line in shown
+            if any(re.search(rf"(?<![\w-]){re.escape(k)}(?![\w-])", line) for k in keys) and folders.lines[line.strip()] == 0
+            and not any(path in line for path in documents)
+        ]
+        sources = [] if got else [
+            path for path, lines in documents.items()
+            if path not in paths and path.startswith(("bank/", "books/"))
+            and any(k in line and line.strip() in call["shown"] for line in lines if line.strip() for k in keys)
+        ]
+        if got or quotes or sources:
+            events.append({"step": number, "got": got, "quotes": quotes[:3], "sources": sources})
+    return events
+
+
+def related(paths: list[str], keys: list[str], names: set[str], documents: dict, recording: Recording, folders: Folders) -> list[dict]:
+    """Other files about the same customer, supplier or number that the AI did not list."""
+    found = []
+    for path, lines in documents.items():
+        if path in paths or path.startswith(("bank/", "books/")):
+            continue
+        text = "\n".join(lines)
+        why = next((w for w in [*keys, *sorted(names)] if w and re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", text)), None)
+        if why:
+            found.append({"path": path, "why": why, "state": recording.evidence(path, lines, folders.lines)[0]})
+    return found
+
+
+def plain_steps(recording: Recording, documents: dict, who: str, start: float) -> list[dict]:
+    steps = []
+    for call in recording.calls:
+        args = call["args"]
+        raw = str(args.get("command") or args.get("content") or args.get("pattern") or args.get("file_path") or "")
+        for path, short in ((f"{recording.folder}/", ""), (str(recording.folder), "."), (str(Path.home()), "~")):
+            raw = raw.replace(path, short)
+        note = ""
+        if not call["answered"]:
+            note = "It did not run, or no result was recorded."
+        elif call["failed"]:
+            note = "This failed."
+        elif call["preview"]:
+            note = f"The output was too long. {who} was shown only the first part of it."
+        steps.append({"text": describe(call, documents, who), "note": note, "ran": call["answered"], "raw": raw[:6000], "at": round(call["time"] - start)})
     return steps
 
 
@@ -318,34 +526,82 @@ def build(folder: Path, session: str | None = None, note: str = "") -> dict:
     events = store.load_events(session)
     start = next((e.data for e in events if e.event_type == EventType.SESSION_START), {})
     who = NAMES.get(str(start.get("provider", "")), "The AI")
-    with sheet.open(encoding="utf-8-sig", newline="") as f:
-        rows = list(csv.DictReader(f))
+    rows = read_csv(sheet)
     documents = read_documents(folder)
     folders = Folders(documents)
     recording = Recording(events, folder)
-    used = Counter(p for r in rows if r.get("status") == "ready" for p in {p.strip() for p in (r.get("documents") or "").split(";") if p.strip()})
-    lines = [check_row(r, documents, folders, recording, used, who) for r in rows]
-    answers = [str(e.data.get("text", "")) for e in events if e.event_type == EventType.ASSISTANT_RESPONSE]
+    books = Books(folder, read_csv(folder / ENTRIES))
+    weighed: dict[str, list[dict]] = {}
+    for row in read_csv(folder / CONSIDERED):
+        weighed.setdefault(row.get("bank_line", ""), []).append({
+            "option": row.get("option") or "", "chosen": (row.get("chosen") or "").strip().lower() == "yes",
+            "reason": row.get("reason") or "", "documents": split(row.get("documents")),
+        })
+    used = Counter(p for r in rows if r.get("status") == "ready" for p in set(split(r.get("documents"))))
+    lines = []
+    for row in rows:
+        number = row.get("bank_line") or ""
+        options = weighed.get(number, [])
+        row["entry"] = " ".join([*(e["why"] for e in books.entries.get(number, [])), *(f"{o['option']} {o['reason']}" for o in options)])
+        line = check_row(row, documents, folders, recording, used, who)
+        paths = [d["path"] for d in line["docs"]]
+        opening = dict(books.now)
+        changes = books.change(number)
+        for flag in line["flags"]:
+            if flag["kind"] == "gap":
+                gap = abs(abs(money(line["amount"])) - abs(money(row["document_amount"])))
+                place = next((c["account"] for c in changes if c["account"] not in (BANK, OWED_TO_US, WE_OWE) and abs(c["change"]) == gap), None)
+                flag["text"] = flag["text"].replace("marked this ready", f"put it under “{place}”" if place else "marked this ready")
+        line["flags"] += books.problems(number, money(line["amount"]), changes, who)
+        named = list(dict.fromkeys([*paths, *(p for o in options for p in o["documents"])]))
+        numbers = re.findall(r"\b(?:INV|BILL)-\d+\b", line["bank_text"] + " " + " ".join(named))
+        keys = list(dict.fromkeys(k for k in [*numbers, number] if k))
+        names = {books.items[n]["name"] for n in numbers if n in books.items}
+        line["flags"] += books.twins(named, who)
+        line["books"] = [{"item": n, **books.items[n], "now": opening[n]} for n in dict.fromkeys(numbers) if n in books.items]
+        line["flags"] += off_the_path(line, changes) if not line["flags"] and not options else []
+        line["changes"] = changes
+        line["options"] = options
+        line["trail"] = trail(paths, keys, documents, folders, recording, who)
+        line["others"] = related(named, numbers, names, documents, recording, folders)
+        if line["group"] == "quiet" and (line["flags"] or options):
+            line["group"] = "look"
+        lines.append(line)
     times = [e.timestamp for e in events]
+    began = times[0] if times else 0
+    answers = [str(e.data.get("text", "")) for e in events if e.event_type == EventType.ASSISTANT_RESPONSE]
     states = {d["path"]: d["state"] for line in lines for d in line["docs"]}
+    wanted = {p for line in lines for p in [*(d["path"] for d in line["docs"]), *(o["path"] for o in line["others"])]}
+    marks = hashlib.sha256()
+    for file in (SHEET, ENTRIES, CONSIDERED):
+        marks.update((folder / file).read_bytes() if (folder / file).exists() else b"")
     return {
         "session": session,
-        "sheet": hashlib.sha256(sheet.read_bytes()).hexdigest()[:12],
+        "sheet": marks.hexdigest()[:12],
         "note": note,
         "who": who,
-        "started": times[0] if times else 0,
-        "minutes": round((times[-1] - times[0]) / 60, 1) if times else 0,
+        "seconds": round(times[-1] - began) if times else 0,
         "lines": lines,
+        "documents": {p: documents[p] for p in sorted(wanted) if p in documents},
+        "totals": books.totals(),
+        "closing": books.closing,
+        "left_open": books.left_open(),
         "total_problems": check_total(rows, folder),
         "states": Counter(states.values()),
         "said": answers[-1] if answers else "",
-        "steps": plain_steps(recording, documents, who),
+        "steps": plain_steps(recording, documents, who, began),
     }
+
+
+def plain(value: object) -> object:
+    if isinstance(value, Decimal):
+        return float(value)
+    raise TypeError(type(value).__name__)
 
 
 def render(data: dict) -> str:
     page = (HERE / "page.html").read_text(encoding="utf-8")
-    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    payload = json.dumps(data, ensure_ascii=False, default=plain).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     return page.replace("/*DATA*/null", payload)
 
 

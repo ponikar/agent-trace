@@ -3,263 +3,383 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Review before you sign</title>
+<title>December, before and after</title>
 <style>
 :root {
-  --pad: #e6efe6; --sheet: #fbfdfb; --rule: #c3d5c5; --ink: #1b2a20; --soft: #55685a;
-  --blue: #2447a8; --red: #b02a1c; --red-wash: #fae6e1; --green: #2c6b43; --green-wash: #dcebdf;
+  --ink: #15211c; --soft: #52635a; --rule: #d3ddd7; --wash: #eef3f0; --paper: #fff;
+  --mark: #ffe45c; --link: #2b3fc4; --back: #b3261e; --done: #1e7a4c; --dot: #6c9380;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--pad); color: var(--ink); font: 16px/1.5 "Avenir Next", "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Avenir Next", "Segoe UI", Roboto, sans-serif; }
 button, textarea, input { font: inherit; color: inherit; }
-button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-header { padding: 28px 32px 20px; max-width: 1180px; margin: 0 auto; }
-h1 { font-size: 26px; line-height: 1.25; font-weight: 600; margin: 0 0 6px; text-wrap: balance; }
-header p { margin: 0; color: var(--soft); max-width: 72ch; }
-header p.key { color: var(--ink); font-weight: 600; margin-top: 8px; }
-header p.bad { color: var(--red); margin-top: 6px; }
-main { max-width: 1180px; margin: 0 auto; padding: 0 32px 48px; display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 24px; align-items: start; }
-nav { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
-nav h2 { font-size: 14px; font-weight: 600; margin: 18px 0 6px; color: var(--soft); }
-nav h2:first-child { margin-top: 0; }
-nav button { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 9px 8px; }
-nav button:hover { background: var(--green-wash); }
-nav button[aria-current="true"] { background: var(--sheet); box-shadow: inset 4px 0 0 var(--blue); }
-nav .what { overflow-wrap: anywhere; line-height: 1.35; }
-.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.mark { color: var(--green); font-weight: 700; }
-.mark.back { color: var(--red); }
-#panel { background: var(--sheet); border: 1px solid var(--rule); padding: 28px 32px 32px; min-height: 60vh; }
-#panel h2 { font-size: 21px; line-height: 1.3; font-weight: 600; margin: 0; }
-.bank { display: flex; justify-content: space-between; gap: 24px; color: var(--soft); border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 20px; }
-.bank h2 { color: var(--ink); }
-.bank .num { font-size: 21px; font-weight: 600; color: var(--ink); }
-h3 { font-size: 15px; font-weight: 600; margin: 22px 0 4px; }
-p { margin: 0 0 8px; max-width: 72ch; }
-.flag { background: var(--red-wash); border-left: 4px solid var(--red); padding: 12px 16px; margin: 0 0 10px; }
-.flag p { margin: 0; }
-header .flag { color: var(--ink); max-width: none; margin-bottom: 18px; }
-.flag blockquote { margin: 6px 0 0; font-weight: 600; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+main { max-width: 1120px; margin: 0 auto; padding: 36px 32px 72px; }
+h1 { font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; margin: 0; text-wrap: balance; max-width: 24ch; }
+h2 { font-size: 19px; line-height: 1.3; font-weight: 600; margin: 0 0 14px; }
+p { margin: 0 0 8px; max-width: 68ch; }
 .soft { color: var(--soft); }
-.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.acts button, .plain { border: 1.5px solid var(--ink); background: var(--sheet); padding: 9px 18px; }
-.acts button.main { background: var(--blue); border-color: var(--blue); color: #fff; }
-.acts button:hover { filter: brightness(.94); }
-textarea, input { width: 100%; border: 1.5px solid var(--soft); background: #fff; padding: 9px 11px; }
-textarea { min-height: 76px; resize: vertical; }
-label { display: block; font-weight: 600; margin: 16px 0 4px; }
-details { border-top: 1px solid var(--rule); margin-top: 20px; padding-top: 12px; }
-details + details { margin-top: 12px; }
-summary { cursor: pointer; font-weight: 600; }
-.doc { margin: 12px 0 18px; }
-.doc ol { list-style: none; margin: 8px 0 0; padding: 12px 0; border: 1px solid var(--rule); background: #fff; }
-.doc li { display: grid; grid-template-columns: 30px 1fr; min-height: 1.5em; padding-right: 12px; overflow-wrap: anywhere; }
-.doc li span:first-child { text-align: center; color: var(--green); }
-.doc li.odd { background: var(--red-wash); font-weight: 600; }
-.steps { padding-left: 22px; }
-.steps li { margin: 6px 0; }
-.steps pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: #fff; border: 1px solid var(--rule); padding: 10px; max-height: 260px; overflow: auto; }
-.steps details { border: 0; margin: 2px 0 0; padding: 0; }
-.steps summary { font-weight: 400; color: var(--soft); font-size: 14px; }
-.wide { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; font-size: 14.5px; margin: 14px 0; }
-th, td { text-align: left; vertical-align: top; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--rule); }
-th { font-weight: 600; border-bottom: 2px solid var(--ink); }
-td button { background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
-td button:hover { text-decoration-color: currentColor; }
-.day { white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.hl { background: linear-gradient(transparent 12%, var(--mark) 12% 92%, transparent 92%); padding: 0 .15em; margin: 0 -.15em; }
+.note, .flag { background: var(--mark); padding: 12px 16px; margin: 0 0 12px; max-width: 76ch; }
+.flag p { margin: 0; } .flag p + p, .flag blockquote + p { margin-top: 6px; } .flag blockquote { margin: 4px 0 0; font-weight: 600; }
+.note { margin-bottom: 28px; }
+.bad { color: var(--back); font-weight: 600; }
+
+.top { display: flex; justify-content: space-between; align-items: start; gap: 32px; }
+.lead { margin-top: 12px; }
+.sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin: 36px 0 20px; }
+.sums h2 { font-size: 16px; margin: 0; }
+.shift { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 24px; font-weight: 600; }
+.shift .was { color: var(--soft); font-weight: 400; font-size: 18px; }
+.shift .was::after { content: " to"; font-size: 15px; }
+.sums p { font-size: 15px; margin: 4px 0 0; }
+.also { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0 0 44px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 15px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+.filters button { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--rule); border-radius: 99px; padding: 6px 15px 6px 12px; }
+.filters button:hover { border-color: var(--ink); }
+.filters button[aria-pressed="true"] { border-color: var(--ink); background: var(--wash); font-weight: 600; }
+.filters input { margin-left: auto; width: 250px; border: 1.5px solid var(--rule); border-radius: 99px; padding: 6px 16px; background: #fff; }
+.pip { display: block; width: 13px; height: 13px; border-radius: 50%; background: var(--dot); flex: none; }
+.pip.ask { background: var(--mark); border: 2px solid var(--ink); width: 15px; height: 15px; }
+.pip.look { background: #fff; border: 3px solid var(--ink); width: 15px; height: 15px; }
+.pip.ok { background: var(--done); border: 0; } .pip.back { background: var(--back); border: 0; }
+
+.day .pip { width: 10px; height: 10px; } .day .pip.ask, .day .pip.look { width: 13px; height: 13px; }
+.days { display: flex; align-items: flex-end; border-bottom: 1.5px solid var(--ink); min-height: 120px; }
+.day { flex: 1 1 0; display: flex; flex-direction: column-reverse; align-items: center; min-width: 0; }
+.day button { width: 100%; height: 14px; display: grid; place-items: center; transition: opacity .15s; }
+.day button.off { opacity: .16; }
+.day button:hover .pip, .day button:focus-visible .pip { transform: scale(1.35); }
+.dates { display: flex; font-size: 13px; color: var(--soft); margin: 4px 0 30px; }
+.dates span { flex: 1 1 0; text-align: center; }
+#tip { position: fixed; z-index: 5; pointer-events: none; background: var(--ink); color: #fff; padding: 8px 12px; font-size: 14px; max-width: 290px; line-height: 1.4; }
+#tip b { display: block; font-size: 16px; }
+
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.rows button { width: 100%; display: grid; grid-template-columns: 20px 74px minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 11px 8px; border-bottom: 1px solid var(--rule); }
+.rows button:hover { background: var(--wash); }
+.rows .pip { align-self: center; }
+.rows small { display: block; font-size: 14px; color: var(--soft); }
+.group { background: var(--wash); padding: 20px 24px; margin-bottom: 20px; }
+.group p:last-of-type { margin-bottom: 0; }
+.act { border: 1.5px solid var(--ink); background: #fff; padding: 9px 18px; border-radius: 5px; }
+.act.main { background: var(--link); border-color: var(--link); color: #fff; }
+.act:hover { filter: brightness(.93); }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+.bar { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+.bar span { display: flex; gap: 18px; }
+.title { display: flex; justify-content: space-between; align-items: baseline; gap: 32px; margin-bottom: 20px; }
+.title h1 { font-size: 27px; max-width: 44ch; } .title .num { font-size: 27px; font-weight: 600; }
+.story { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; align-items: start; margin-top: 28px; }
+.path { list-style: none; margin: 0; padding: 0; }
+.path > li { position: relative; padding: 0 0 28px 34px; }
+.path > li::before { content: ""; position: absolute; left: 0; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 3px solid var(--ink); z-index: 1; }
+.path > li.says::before { background: #fff; }
+.path > li.gap::before { background: var(--mark); }
+.path > li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 12px; bottom: -6px; width: 2px; background: var(--rule); }
+.path h3 { font-size: 17px; line-height: 1.4; font-weight: 600; margin: 0; }
+.src { font-size: 14px; color: var(--soft); margin: 0 0 6px; }
+.quote { font-size: 15px; background: var(--wash); padding: 8px 12px; margin: 6px 0; overflow-wrap: anywhere; }
+.pick { list-style: none; margin: 8px 0 0; padding: 0; }
+.pick li { padding: 9px 0 9px 30px; border-top: 1px solid var(--rule); position: relative; }
+.pick li::before { position: absolute; left: 4px; }
+.pick li.yes::before { content: "✓"; color: var(--done); font-weight: 700; }
+.pick li.no::before { content: "✗"; color: var(--soft); }
+.pick .yes b { font-weight: 600; } .pick b { font-weight: 400; } .pick small { display: block; font-size: 15px; color: var(--soft); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; color: var(--soft); margin-bottom: 20px; }
+.keys span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--ink); margin-right: 7px; vertical-align: -1px; }
+.keys .says::before { background: #fff; }
+.keys .gap::before { background: var(--mark); }
+
+aside { position: sticky; top: 24px; }
+.after { border: 1.5px solid var(--ink); padding: 20px 22px; }
+.after + .decide { margin-top: 24px; }
+.diff { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); }
+.diff:first-of-type { border: 0; padding-top: 0; } .diff:last-child { padding-bottom: 0; }
+.diff dt { font-size: 15px; } .diff dt b { font-weight: 600; display: block; }
+.diff dd { margin: 4px 0 0; }
+.diff .line { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); align-items: baseline; font-size: 19px; }
+.diff .line .was { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--soft); }
+.diff .line .now { font-weight: 600; text-align: right; }
+.diff.only { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; } .diff.only dd { margin: 0; } .diff.only .line { display: block; font-weight: 600; } .diff.only small { grid-column: 1 / -1; }
+.diff small { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--soft); }
+label { display: block; font-weight: 600; margin: 14px 0 4px; }
+textarea { width: 100%; min-height: 74px; resize: vertical; border: 1.5px solid var(--soft); border-radius: 5px; padding: 8px 11px; background: #fff; }
+
+details { margin: 4px 0; } summary { cursor: pointer; color: var(--link); }
+.doc { list-style: none; margin: 8px 0 12px; padding: 10px 0; border: 1px solid var(--rule); font-size: 15px; }
+.doc li { display: grid; grid-template-columns: 28px 1fr; min-height: 1.5em; padding-right: 12px; overflow-wrap: anywhere; }
+.doc li span:first-child { text-align: center; color: var(--done); }
+.doc li.odd { background: var(--mark); font-weight: 600; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: var(--wash); padding: 10px 12px; max-height: 280px; overflow: auto; margin: 6px 0; }
+.wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 15px; margin: 18px 0; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); } th { border-bottom: 1.5px solid var(--ink); font-weight: 600; }
 td.num, th.num { text-align: right; }
-@media (max-width: 820px) {
-  header { padding: 20px 16px 14px; } main { grid-template-columns: minmax(0, 1fr); padding: 0 16px 32px; }
-  nav { position: static; max-height: 300px; } #panel { padding: 20px 16px 24px; }
+
+@media (max-width: 860px) {
+  main { padding: 22px 16px 48px; } h1 { font-size: 26px; } .title h1, .title .num { font-size: 22px; } .top { display: block; } .top .act { margin-top: 14px; }
+  .sums { grid-template-columns: 1fr; gap: 20px; } .story { grid-template-columns: minmax(0, 1fr); gap: 8px; } aside { position: static; }
+  .filters input { margin-left: 0; width: 100%; } .rows button { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; padding: 11px 2px; } .rows .date { display: none; }
+  .day button { height: 13px; } .day .pip { width: 9px; height: 9px; } .day .pip.ask, .day .pip.look { width: 11px; height: 11px; border-width: 2px; } .dates span:nth-child(even) { visibility: hidden; }
 }
-@media print {
-  body { background: #fff; } header, nav, .acts, .noprint { display: none; } main { display: block; padding: 0; max-width: none; }
-  #panel { border: 0; padding: 0; } tr { break-inside: avoid; }
-}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print { .acts, .bar, .noprint { display: none; } main { padding: 0; max-width: none; } tr { break-inside: avoid; } }
 </style>
 </head>
 <body>
-<header><p id="note-top" class="flag" hidden></p><h1 id="title"></h1><p id="intro"></p><p id="total"></p><p id="unseen" class="key"></p></header>
-<main><nav id="list" aria-label="Bank lines"></nav><section id="panel" aria-live="polite"></section></main>
+<main id="app"></main>
+<div id="tip" hidden></div>
 <script>
 const DATA = /*DATA*/null;
-const KEY = "controller-review:" + DATA.session + ":" + DATA.sheet;
-const who = DATA.who;
-const lines = DATA.lines;
-const by = g => lines.filter(l => l.group === g);
-let saved = {};
-try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { saved = {}; }
-let at = null;
+const who = DATA.who, lines = DATA.lines, app = document.getElementById("app"), tip = document.getElementById("tip");
+const KEY = `controller-review:${DATA.session}:${DATA.sheet}`;
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+let filter = "ask", search = "", account = "", step = null, all = false;
 
-const STATE = {
-  read: `${who} opened this and was shown all of it.`,
-  some: `${who} was shown some of it, not all.`,
-  script: `A script may have read this. Its text never came back to ${who}.`,
-  never: `The recording shows no sign that ${who} opened this.`,
-  unknown: "The recording was cut short here, so this is unknown.",
-  missing: "This file is not in the folder.",
-};
-
-function el(tag, props = {}, ...kids) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...kids.filter(k => k !== null && k !== undefined));
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k.includes("-") ? node.setAttribute(k, v) : node[k] = v;
+  node.append(...kids.flat(9).filter(x => x !== null && x !== undefined && x !== false));
   return node;
 }
-const cash = text => Number(text).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const id = l => l.bank_line || String(lines.indexOf(l));
+const fmt = n => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace("-", "−");
+const signed = n => (n > 0 ? "+" : "") + fmt(n);
+const num = (n, c = "") => el("span", { className: `num ${c}` }, n);
+const day = d => { const [y, m, x] = d.split("-").map(Number); return new Date(y, m - 1, x).toLocaleDateString("en-GB", { day: "numeric", month: "long" }); };
+const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const stem = p => p.split("/").pop().replace(/\.\w+$/, "");
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const list = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
+const size = l => Math.abs(Number(l.amount)) || 0;
+const in_group = g => lines.filter(l => l.group === g);
+const unseen = l => l.docs.some(d => d.state !== "read");
+const pip = l => el("span", { className: `pip ${done[l.bank_line] ? (done[l.bank_line].kind === "back" ? "back" : "ok") : l.group}` });
+const STATE = { read: "all of it came back", some: "only some lines came back", script: "only a script had access to it", never: "no sign that it was opened", unknown: "the recording was cut short", missing: "the file is not in the folder" };
 
-function save(l, value) {
-  saved[id(l)] = { ...value, when: new Date().toISOString() };
-  store();
-}
-function store() {
-  try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
-}
-function next(l) {
-  const open = [...by("ask"), ...by("look")].filter(x => !saved[id(x)]);
-  show(open[0] || (by("quiet").some(x => !saved[id(x)]) ? "quiet" : "finish"));
-}
-function mark(done) {
-  return el("span", { className: "mark" + (done && done.choice === "back" ? " back" : "") }, done ? (done.choice === "back" ? "✗" : "✓") : "");
-}
-
-function list() {
-  const nav = document.getElementById("list");
-  const top = nav.scrollTop;
-  nav.replaceChildren();
-  for (const [group, title] of [["ask", "Needs an answer"], ["look", "Look at these"]]) {
-    if (!by(group).length) continue;
-    nav.append(el("h2", {}, title));
-    for (const l of by(group)) {
-      const b = el("button", { onclick: () => show(l) }, mark(saved[id(l)]), el("span", { className: "what", title: l.bank_text }, l.bank_text), el("span", { className: "num" }, cash(l.amount)));
-      b.setAttribute("aria-current", at === l);
-      nav.append(b);
-    }
-  }
-  const quiet = by("quiet"), done = quiet.length && quiet.every(l => saved[id(l)]);
-  nav.append(el("h2", {}, "The rest"));
-  for (const [key, text, tick] of [["quiet", `Nothing stood out (${quiet.length})`, done ? { choice: "ok" } : null], ["work", `How ${who} did the work`, null], ["finish", "Your review sheet", null]]) {
-    const b = el("button", { onclick: () => show(key) }, mark(tick), el("span", { className: "what" }, text), el("span"));
-    b.setAttribute("aria-current", at === key);
-    nav.append(b);
-  }
-  nav.scrollTop = top;
+function save(line, kind, text) {
+  done[line.bank_line] = { kind, text, at: new Date().toISOString() };
+  try { localStorage.setItem(KEY, JSON.stringify(done)); } catch {}
 }
 
-function docView(d) {
-  const box = el("div", { className: "doc" }, el("strong", {}, d.path), el("div", { className: "soft" }, STATE[d.state]));
-  if (d.lines.length) {
-    const seen = new Set(d.seen), odd = new Set(d.odd);
-    box.append(el("ol", {}, ...d.lines.map((text, i) => el("li", { className: odd.has(i) ? "odd" : "" }, el("span", {}, seen.has(i) && text.trim() ? "✓" : ""), el("span", {}, text || "\u00a0")))));
-  }
-  return box;
+function shown() {
+  const q = search.trim().toLowerCase();
+  const rows = lines.filter(l => q
+    ? [l.bank_line, l.bank_text, l.what_it_is, l.amount, fmt(l.amount), ...l.books.map(b => `${b.item} ${b.name}`)].join(" ").toLowerCase().includes(q)
+    : account ? l.changes.some(c => c.account === account)
+    : step !== null ? l.trail.some(t => t.step === step && t.got.some(g => g.how !== "none"))
+    : filter === "all" || l.group === filter);
+  return filter === "quiet" && !q && !account && step === null ? rows.sort((a, b) => unseen(b) - unseen(a) || size(b) - size(a)) : rows;
 }
 
-function one(l, panel) {
-  const done = saved[id(l)];
-  panel.append(
-    el("div", { className: "bank" }, el("div", {}, el("h2", {}, l.what_it_is || l.bank_text), `${l.date}, bank line ${l.bank_line}: ${l.bank_text}`), el("span", { className: "num" }, cash(l.amount))),
-    ...l.flags.map(f => el("div", { className: "flag" }, el("p", {}, f.text), f.quote ? el("blockquote", {}, `“${f.quote}”`) : null)),
-    el("h3", {}, `What ${who} says`), el("p", {}, l.explanation || "No explanation was given."),
-    el("h3", {}, "What would go in the books"), el("p", {}, l.entry || "No entry was given."),
-  );
-  const note = el("textarea", { id: "note", value: done ? done.note || "" : "" });
-  const choose = choice => { save(l, { choice, note: note.value.trim() }); next(l); };
-  if (l.group === "ask") {
-    const ask = l.question || "What is this payment for?";
-    const copy = el("button", { className: "plain", onclick: async () => {
-      try { await navigator.clipboard.writeText(ask); copy.textContent = "Copied"; } catch { copy.textContent = "Select the text to copy it"; }
-    } }, "Copy the question");
-    panel.append(el("h3", {}, `Ask ${l.ask_who || "someone who knows"}`), el("p", {}, ask), copy, el("label", { htmlFor: "note" }, "Their answer, kept with this line"), note);
-    panel.append(el("div", { className: "acts" }, el("button", { className: "main", onclick: () => {
-      if (!note.value.trim()) { note.focus(); note.placeholder = "Type the answer first"; return; }
-      choose("ok");
-    } }, "Save the answer"), el("button", { onclick: () => next2(l) }, "Skip for now")));
-  } else {
-    panel.append(el("label", { htmlFor: "note" }, "Note (optional)"), note, el("div", { className: "acts" },
-      el("button", { className: "main", onclick: () => choose("ok") }, "Looks right"), el("button", { onclick: () => choose("back") }, "Send back")));
-  }
-  const names = l.docs.map(d => d.path.split("/").pop().replace(/\.\w+$/, "")).join(", ");
-  panel.append(el("details", {}, el("summary", {}, l.docs.length ? `See the proof: ${names}` : "See the proof"), ...(l.docs.length
-    ? [el("p", { className: "soft" }, `A tick means the recording shows that line coming back to ${who}.`), ...l.docs.map(docView)]
-    : [el("p", {}, `${who} gave no document for this line.`)])));
-}
-function next2(l) {
-  const todo = [...by("ask"), ...by("look")];
-  show(todo[todo.indexOf(l) + 1] || "quiet");
-}
-
-function table(rows, wide) {
-  return el("div", { className: "wide" }, el("table", {},
-    el("thead", {}, el("tr", {}, el("th", {}, "Bank line"), el("th", {}, "What it is"), el("th", { className: "num" }, "Amount"), el("th", {}, "Document"), ...(wide ? [el("th", {}, "Your decision")] : []))),
-    el("tbody", {}, ...rows.map(l => el("tr", {},
-      el("td", { className: "day" }, l.date, el("br"), el("span", { className: "soft" }, l.bank_line)), el("td", {}, el("button", { onclick: () => show(l) }, l.what_it_is || l.bank_text)), el("td", { className: "num" }, cash(l.amount)),
-      el("td", {}, ...l.docs.map(d => el("div", {}, `${d.path.split("/").pop()}: ${SHORT[d.state]}`)), l.docs.length ? null : "none given"),
-      ...(wide ? [el("td", {}, decision(l))] : []))))));
-}
-const SHORT = { read: "opened", some: "seen in places", script: "script only", never: "not opened", unknown: "unknown", missing: "missing" };
-function decision(l) {
-  const d = saved[id(l)];
-  if (!d) return "Not reviewed";
-  const head = d.choice === "back" ? "Sent back" : l.group === "ask" ? "Answered" : d.batch ? "Accepted with the group" : "Looks right";
-  return d.note ? `${head}: ${d.note}` : head;
-}
-
-function quiet(panel) {
-  const hidden = l => l.docs.some(d => d.state !== "read"), size = l => Math.abs(Number(l.amount)) || 0;
-  const rows = [...by("quiet")].sort((a, b) => hidden(b) - hidden(a) || size(b) - size(a)), only = rows.filter(hidden).length;
-  panel.append(el("h2", {}, `Nothing stood out on ${count(rows.length, "line", "lines")}`),
-    el("p", {}, "The amount is on the document, the document is used once, and it has no unusual line that was left out. That does not prove the line is right."),
-    only ? el("p", {}, `${who} was not shown the whole document for ${only} of them. Those come first, largest amount at the top. Open a few yourself before you accept.`) : null,
-    el("div", { className: "acts" }, el("button", { className: "main", onclick: () => { for (const l of rows) if (!saved[id(l)]) save(l, { choice: "ok", note: "", batch: true }); show("finish"); } }, `Accept these ${rows.length}`)),
-    table(rows, false));
-}
-
-function work(panel) {
-  panel.append(el("h2", {}, `How ${who} did the work`), el("p", { className: "soft" }, `${DATA.minutes} minutes, from the agent-trace recording. The short descriptions of commands are ${who}'s own words.`),
-    el("ol", { className: "steps" }, ...DATA.steps.map(s => el("li", {}, s.text, s.note ? el("div", { className: "flag" }, s.note) : null, s.raw ? el("details", {}, el("summary", {}, s.kind === "open" ? "Which files" : "Exactly what it ran"), el("pre", {}, s.raw)) : null))));
-  if (DATA.said) panel.append(el("h3", {}, `What ${who} said at the end`), ...DATA.said.split("\n").filter(t => t.trim()).map(t => el("p", {}, t.replace(/\*\*/g, ""))));
-}
-
-function finish(panel) {
-  const left = lines.filter(l => !saved[id(l)]).length, back = lines.filter(l => (saved[id(l)] || {}).choice === "back").length;
-  const csv = () => {
-    const cell = v => { const s = String(v ?? ""); return '"' + (/^[=+@\t\r]|^-(?![\d.]+$)/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"'; };
-    const head = ["bank_line", "date", "bank_text", "amount", "what_it_is", "entry", "documents", "what the recording shows", "what stood out", "decision", "decided at"];
-    const body = lines.map(l => [l.bank_line, l.date, l.bank_text, l.amount, l.what_it_is, l.entry, l.docs.map(d => d.path).join("; "), l.docs.map(d => SHORT[d.state]).join("; "), l.flags.map(f => f.text + (f.quote ? ` "${f.quote}"` : "")).join(" "), decision(l), (saved[id(l)] || {}).when || ""]);
-    const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + [head, ...body].map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" })), download: "review-sheet.csv" });
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+function hint(node, line) {
+  const show = e => {
+    tip.replaceChildren(el("b", { className: "num" }, fmt(line.amount)), line.what_it_is || line.bank_text);
+    tip.hidden = false;
+    const r = node.getBoundingClientRect();
+    tip.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - tip.offsetWidth / 2, innerWidth - tip.offsetWidth - 8))}px`;
+    tip.style.top = `${Math.max(8, r.top - tip.offsetHeight - 6)}px`;
   };
-  panel.append(el("h2", {}, left ? `${count(left, "line is", "lines are")} still open` : back ? `Reviewed, and ${count(back, "line goes", "lines go")} back` : "Every line is reviewed"),
-    el("p", { className: "soft" }, "Your decisions are kept in this browser only. They show what you clicked. They do not prove who you are."),
-    el("div", { className: "acts" }, el("button", { className: "main", onclick: csv }, "Download for Excel"), el("button", { onclick: () => print() }, "Print"), el("button", { onclick: () => { if (confirm("Clear all your decisions on this page?")) { saved = {}; store(); show("finish"); } } }, "Start again")),
-    table([...by("ask"), ...by("look"), ...by("quiet")], true));
+  node.addEventListener("pointerenter", show); node.addEventListener("focus", show);
+  for (const e of ["pointerleave", "blur", "click"]) node.addEventListener(e, () => tip.hidden = true);
 }
 
-function show(target) {
-  at = target;
-  const panel = document.getElementById("panel");
-  panel.replaceChildren();
-  ({ quiet, work, finish }[target] || (p => one(target, p)))(panel);
-  list();
-  if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView();
+function sums() {
+  const by = Object.fromEntries(DATA.totals.map(t => [t.account, t]));
+  const block = (name, t, text, ...more) => el("div", {}, el("h2", {}, name), el("div", { className: "shift" }, num(fmt(t.before), "was"), num(fmt(t.after))), el("p", { className: "soft" }, text), more);
+  const ties = DATA.closing !== null && Math.abs(by.Bank.after - DATA.closing) < .005;
+  const open = DATA.left_open.map(o => `${o.name ? `${o.item}, ${o.name}` : o.item}: ${fmt(o.amount)}`);
+  return [
+    el("div", { className: "sums" },
+      block("Bank", by.Bank, `${fmt(by.Bank.up)} in, ${fmt(-by.Bank.down)} out.`, ties ? el("p", {}, "✓ Same as the bank statement") : el("p", { className: "bad" }, `The statement ends at ${fmt(DATA.closing)}`)),
+      block("Customers owe us", by["Customers owe us"], `${fmt(-by["Customers owe us"].down)} taken off the list.`, el("details", {}, el("summary", {}, `${plural(open.length, "line", "lines")} left on the lists`), open.map(o => el("div", {}, o)))),
+      block("We owe suppliers", by["We owe suppliers"], `${by["We owe suppliers"].up ? `${fmt(by["We owe suppliers"].up)} added, ` : ""}${fmt(-by["We owe suppliers"].down)} paid.`)),
+    el("div", { className: "also" }, el("span", { className: "soft" }, "Also changed:"),
+      DATA.totals.filter(t => t.before === null).map(t => el("button", { className: "link", onclick: () => { account = t.account; search = ""; step = null; all = false; home(); document.getElementById("pay").scrollIntoView(); } }, t.account, " ", num(signed(t.up + t.down))))),
+  ];
 }
 
-const ask = by("ask").length, look = by("look").length;
-document.getElementById("title").textContent = ask + look ? `${count(ask + look, "bank line needs", "bank lines need")} you before you sign` : "No bank line stood out";
-document.getElementById("intro").textContent = `${who} worked through ${lines.length} bank lines. ${[ask ? `${count(ask, "needs", "need")} an answer from a person.` : "", look ? `${count(look, "has", "have")} something to look at.` : ""].join(" ")}`;
-const ready = lines.filter(l => l.group !== "ask" && l.docs.length), unseen = ready.filter(l => l.docs.some(d => d.state !== "read")).length;
-if (unseen) document.getElementById("unseen").textContent = `${who} marked ${ready.length} lines ready from a document. For ${unseen} of them, it was never shown the whole document.`;
-else document.getElementById("unseen").remove();
-if (DATA.note) Object.assign(document.getElementById("note-top"), { textContent: DATA.note, hidden: false });
-const total = document.getElementById("total");
-if (DATA.total_problems.length) { total.className = "bad"; total.textContent = DATA.total_problems.slice(0, 3).join(" ") + (DATA.total_problems.length > 3 ? ` And ${DATA.total_problems.length - 3} more.` : ""); }
-else total.textContent = "Every bank line is in the sheet once, with the amount on the statement.";
-next();
+function rows(items) {
+  const few = all ? items : items.slice(0, 15);
+  return [
+    el("ul", { className: "rows" }, few.map(l => el("li", {}, el("button", { onclick: () => go(l.bank_line) },
+      pip(l), el("span", { className: "date soft" }, day(l.date).replace("December", "Dec")),
+      el("span", {}, l.what_it_is || l.bank_text, el("small", {}, l.group === "ask" ? `Ask ${l.ask_who || "someone"}` : l.flags[0]?.text || (l.options.length ? `${who} weighed ${l.options.length} options` : l.docs.map(d => `${stem(d.path)}: ${STATE[d.state]}`).join("; ")))),
+      num(fmt(l.amount)))))),
+    few.length < items.length ? el("div", { className: "acts" }, el("button", { className: "act", onclick: () => { all = true; home(); } }, `Show all ${items.length}`)) : null,
+    items.length ? null : el("p", { className: "soft" }, "No payment matches."),
+  ];
+}
+
+function home() {
+  const ask = in_group("ask"), look = in_group("look"), quiet = in_group("quiet"), now = shown(), on = new Set(now);
+  const ready = lines.filter(l => l.group !== "ask" && l.docs.length), blind = ready.filter(unseen).length;
+  const left = ask.filter(l => !done[l.bank_line]).length;
+  const days = [...new Set(lines.map(l => l.date))].sort();
+  const plainly = !search && !account && step === null;
+  const pick = (name, text, cls) => el("button", { "aria-pressed": plainly && filter === name, onclick: () => { filter = name; search = ""; account = ""; step = null; all = false; home(); } }, cls ? el("span", { className: `pip ${cls}` }) : null, text);
+  const what = search ? `Payments that match “${search}”` : account ? `Payments that change ${account}` : step !== null ? `What “${DATA.steps[step].text}” gave ${who}` : { ask: "These wait for an answer from a person", look: `${who} made a choice here, or a check found something`, quiet: "", all: "Every payment" }[filter];
+  const order = l => l.group === "ask" ? 0 : l.group === "look" ? 1 : 2;
+  const box = el("input", { type: "search", placeholder: "Find a customer or amount", value: search, "aria-label": "Find a payment", oninput: e => { search = e.target.value; all = false; home(); const b = document.querySelector(".filters input"); b.focus(); b.setSelectionRange(search.length, search.length); } });
+  app.replaceChildren(
+    DATA.note ? el("p", { className: "note" }, DATA.note) : "",
+    el("div", { className: "top" },
+      el("div", {},
+        el("h1", {}, `${who} settled ${lines.length - ask.length} of ${lines.length} payments. `, left ? el("span", { className: "hl" }, `${left} ${left === 1 ? "waits" : "wait"} for you.`) : "You answered the rest."),
+        el("p", { className: "lead" }, blind ? `For ${blind} of the ${ready.length} it settled with a document, ${who} was not shown the whole document. ` : `${who} was shown every document it used. `, el("button", { className: "link", onclick: () => go("run") }, `See how ${who} worked`)),
+        DATA.total_problems.map(t => el("p", { className: "bad" }, t))),
+      el("button", { className: "act", onclick: () => go("sheet") }, "Your review sheet")),
+    ...sums(),
+    el("h2", { id: "pay" }, "Each dot is one payment"),
+    el("div", { className: "filters" }, pick("ask", `Need you (${ask.length})`, "ask"), pick("look", `Worth a look (${look.length})`, "look"), pick("quiet", `Simple (${quiet.length})`, "quiet"), pick("all", "All"), box),
+    el("div", { className: "days" }, days.map(d => el("div", { className: "day" }, lines.filter(l => l.date === d).sort((a, b) => order(a) - order(b)).map(l => {
+      const b = el("button", { className: on.has(l) ? "" : "off", onclick: () => go(l.bank_line), "aria-label": `${day(l.date)}, ${fmt(l.amount)}, ${l.what_it_is}`, tabIndex: on.has(l) && l.group !== "quiet" ? 0 : -1 }, pip(l)); hint(b, l); return b;
+    })))),
+    el("div", { className: "dates" }, days.map(d => el("span", {}, Number(d.slice(8))))),
+    what ? el("h2", {}, what) : "",
+    filter === "quiet" && plainly ? group(quiet) : "",
+    ...rows(now).filter(Boolean));
+}
+
+function group(quiet) {
+  const script = quiet.filter(unseen).length, open = quiet.filter(l => !done[l.bank_line]);
+  return el("div", { className: "group" },
+    el("h2", {}, `${quiet.length} payments took the same path`),
+    el("p", {}, "The bank names an invoice or bill, it was open for that amount, and the payment closes it. Nothing odd was found in the document. That does not prove it is right."),
+    script ? el("p", {}, `For ${script} of them, ${who} was not shown the whole document. Those come first, largest at the top. Open a few before you accept.`) : null,
+    el("div", { className: "acts" }, open.length ? el("button", { className: "act main", onclick: () => { open.forEach(l => save(l, "group", "")); home(); } }, `Accept these ${open.length}`) : el("span", {}, "✓ You accepted these")));
+}
+
+const command = s => el("details", {}, el("summary", {}, "See the exact command"), el("pre", {}, s.raw));
+
+function paper(path, doc, words, open = false) {
+  const text = DATA.documents[path];
+  if (!text) return el("div", {}, words);
+  const seen = new Set(doc?.seen || []), odd = new Set(doc?.odd || []);
+  return el("details", { open }, el("summary", {}, words), doc ? el("p", { className: "src" }, `A tick marks a line that came back to ${who}.`) : null,
+    el("ol", { className: "doc" }, text.map((t, i) => el("li", { className: odd.has(i) ? "odd" : "" }, el("span", {}, seen.has(i) && t.trim() ? "✓" : ""), el("span", {}, t)))));
+}
+
+function path(l) {
+  const out = [], docs = Object.fromEntries(l.docs.map(d => [d.path, d])), money_in = Number(l.amount) >= 0;
+  const add = (cls, title, src, ...kids) => out.push(el("li", { className: cls }, el("h3", {}, title), el("p", { className: "src" }, src), kids));
+  add("", `${fmt(size(l))} ${money_in ? "arrived" : "went out"} on ${day(l.date)}`, `Bank statement, line ${l.bank_line}`, el("div", { className: "quote" }, l.bank_text));
+  if (l.books.length) for (const b of l.books) {
+    if (!b.now && b.amount) { add("gap", `${b.item} was already settled`, `Your list, ${b.file}`, el("p", {}, `${b.name}. It was open for ${fmt(b.amount)}, and an earlier bank line closed it.`)); continue; }
+    const gap = size(l) - b.now, named = l.bank_text.includes(b.item);
+    add("", `The books had ${b.item} open for ${fmt(b.now)}`, `Your list, ${b.file}`, el("p", {}, b.name, Math.abs(gap) < .005 ? ". Same amount as the bank." : `. The bank shows ${fmt(Math.abs(gap))} ${gap > 0 ? "more" : "less"}.`, named ? "" : " The bank text does not name it."));
+  } else add("gap", "Nothing on your lists is named in the bank text", "Compared by this page");
+
+  for (const d of l.docs) {
+    const name = stem(d.path), letter = /^(emails|contracts)\//.test(d.path), gap = d.total === null || d.total === undefined ? null : size(l) - d.total;
+    const when = l.trail.find(t => t.got.some(g => g.path === d.path && g.how === (d.state === "read" ? "all" : "some"))), s = when && DATA.steps[when.step];
+    const words = { read: `${who} was shown all of it.`, some: `${who} was shown only some of it.`, script: `${who} was not shown all of it. A script it wrote went through that folder and may have read it.`, never: `The recording has no sign that ${who} opened it.`, unknown: "The recording was cut short, so it is unknown if all of it was seen.", missing: "This file is not in the folder." }[d.state];
+    add(d.state === "read" ? "" : "gap", letter ? `${d.path.startsWith("emails/") ? "An email" : "A contract"} says more` : gap === null ? `${name} was used` : `${name} says ${fmt(d.total)}`, s ? `The document itself. Recorded ${clock(s.at)} into the work` : "The document itself",
+      el("p", {}, gap === null || letter ? "" : Math.abs(gap) < .005 ? "Same amount as the bank. " : `The bank shows ${fmt(Math.abs(gap))} ${gap > 0 ? "more" : "less"}. `, words),
+      d.odd.length ? el("div", { className: "quote" }, d.odd.map(i => el("div", {}, DATA.documents[d.path][i].trim()))) : null,
+      paper(d.path, d, "Read the document", letter), s ? command(s) : null);
+  }
+  for (const t of l.trail.filter(t => t.quotes.length)) {
+    const s = DATA.steps[t.step];
+    add("", s.text, `Recorded ${clock(s.at)} into the work`, el("p", {}, "What came back about this payment:"), t.quotes.map(q => el("div", { className: "quote" }, q)), command(s));
+  }
+  if (!l.docs.length) add("gap", `${who} gave no document for this`, "Compared by this page");
+
+  add("says", l.options.length ? `${who} weighed ${plural(l.options.length, "option", "options")}` : `${who} noted no other option`, `${who}'s own words`,
+    l.options.length ? el("ul", { className: "pick" }, l.options.map(o => el("li", { className: o.chosen ? "yes" : "no" }, el("b", {}, o.option), el("small", {}, o.reason)))) : null);
+  if (l.others.length) add("gap", `${who} did not mention ${plural(l.others.length, "related file", "related files")}`, "Found by this page", l.others.slice(0, 6).map(o => paper(o.path, null, `${stem(o.path)}, which names ${o.why}. ${o.state === "read" ? `${who} was shown it` : o.state === "some" ? `${who} was shown some of it` : `${who} was not shown it`}.`)));
+  add("says", `${who}'s answer`, `${who}'s own words`, el("p", {}, l.explanation));
+  return el("ol", { className: "path" }, out);
+}
+
+function change(l) {
+  return el("div", { className: "after" }, el("h2", {}, l.group === "ask" ? "What would change in the books" : "What changes in the books"),
+    l.changes.length ? l.changes.map(c => {
+      const whys = c.parts.some(p => p.why) || c.listed && c.parts.length > 1 ? c.parts.map(p => el("small", {}, el("span", {}, p.why || "Payment"), c.parts.length > 1 ? num(signed(p.amount)) : null)) : null;
+      const name = el("dt", {}, el("b", {}, c.account), c.account === "Bank" ? null : el("span", { className: "soft" }, c.name ? `${c.item}, ${c.name}` : c.item));
+      return c.listed
+        ? el("dl", { className: "diff" }, name, el("dd", {}, el("div", { className: "line" }, num(fmt(c.before), "was"), el("span", { className: "soft", "aria-label": "becomes" }, "→"), num(fmt(c.after), "now")), whys))
+        : el("dl", { className: "diff only" }, name, el("dd", {}, el("div", { className: "line" }, num(signed(c.change)))), whys);
+    }) : el("p", {}, `${who} wrote no entry.`));
+}
+
+function decide(l, next) {
+  const was = done[l.bank_line], ask = l.group === "ask";
+  const box = el("textarea", { id: "note", value: was?.text || "" });
+  const act = kind => { if (kind === "answer" && !box.value.trim()) return box.focus(); save(l, kind, box.value.trim()); next(); };
+  return el("div", { className: "decide" },
+    ask ? [el("h2", { style: "margin-bottom: 6px" }, `Ask ${l.ask_who || "someone"}`), el("p", {}, l.question), el("button", { className: "link", onclick: e => navigator.clipboard?.writeText(l.question).then(() => e.target.textContent = "Copied") }, "Copy the question")] : null,
+    el("label", { htmlFor: "note" }, ask ? "Their answer" : "Note (optional)"), box,
+    el("div", { className: "acts" }, ask
+      ? [el("button", { className: "act main", onclick: () => act("answer") }, "Save the answer"), el("button", { className: "act", onclick: next }, "Skip for now")]
+      : [el("button", { className: "act main", onclick: () => act("ok") }, "Looks right"), el("button", { className: "act", onclick: () => act("back") }, "Send back")]),
+    was ? el("p", { className: "soft", style: "margin-top: 12px" }, `You decided this on ${new Date(was.at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`) : null);
+}
+
+function one(l) {
+  const same = shown().includes(l) ? shown() : lines.filter(x => x.group === l.group), i = same.indexOf(l);
+  const move = n => same[i + n] ? go(same[i + n].bank_line) : go("");
+  app.replaceChildren(
+    el("div", { className: "bar" }, el("button", { className: "link", onclick: () => go("") }, "Back to the month"),
+      el("span", {}, i > 0 ? el("button", { className: "link", onclick: () => move(-1) }, "Previous") : null, el("span", { className: "soft" }, `${i + 1} of ${same.length}`), same[i + 1] ? el("button", { className: "link", onclick: () => move(1) }, "Next") : null)),
+    el("div", { className: "title" }, el("h1", {}, (l.what_it_is || l.bank_text).replace(/\b(INV|BILL)-(?=\d)/g, "$1\u2011")), num(fmt(l.amount))),
+    l.flags.length ? el("div", { className: "flag" }, l.flags.map(f => [el("p", {}, f.text), f.quote ? el("blockquote", {}, `“${f.quote}”`) : null])) : "",
+    el("div", { className: "story" },
+      el("section", {}, el("h2", {}, `How ${who} got there`), el("div", { className: "keys" }, el("span", {}, "On file or recorded"), el("span", { className: "says" }, `${who}'s own words`), el("span", { className: "gap" }, "A gap")), path(l)),
+      el("aside", {}, change(l), decide(l, () => move(1)))));
+}
+
+function run() {
+  const idle = DATA.steps.filter(s => !s.ran).length;
+  const reach = i => lines.filter(l => l.trail.some(t => t.step === i && t.got.some(g => g.how !== "none"))).length;
+  app.replaceChildren(
+    el("div", { className: "bar" }, el("button", { className: "link", onclick: () => go("") }, "Back to the month")),
+    el("h1", {}, `How ${who} did the month`), el("p", { className: "lead soft", style: "margin-bottom: 28px" }, `${plural(DATA.steps.length - idle, "step", "steps")} in ${clock(DATA.seconds)} minutes, from the agent-trace recording.`),
+    el("ol", { className: "path" }, DATA.steps.map((s, i) => s.ran ? el("li", { className: s.note ? "gap" : "" }, el("h3", {}, s.text), el("p", { className: "src" }, clock(s.at)), s.note ? el("p", {}, s.note) : null,
+      reach(i) ? el("p", {}, `Showed ${who} a document for `, el("button", { className: "link", onclick: () => { step = i; search = ""; account = ""; all = false; go(""); } }, plural(reach(i), "payment", "payments")), ".") : null,
+      el("details", {}, el("summary", {}, "See the exact command"), el("pre", {}, s.raw))) : null)),
+    idle ? el("p", { className: "soft" }, `${plural(idle, "more command", "more commands")} did not run, or the result was not recorded.`) : "",
+    DATA.said ? el("section", {}, el("h2", { style: "margin-top: 16px" }, `What ${who} said at the end`), el("p", { style: "white-space: pre-wrap" }, DATA.said.replaceAll("**", "").replaceAll("`", ""))) : "");
+}
+
+const WORD = { ok: "Looks right", back: "Send back", answer: "Answered", group: "Accepted with the group" };
+function sheet() {
+  const left = lines.filter(l => !done[l.bank_line]).length, back = lines.filter(l => done[l.bank_line]?.kind === "back").length;
+  const mine = lines.filter(l => done[l.bank_line] && done[l.bank_line].kind !== "group");
+  const cell = v => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t) && !/^-?[\d.]+$/.test(t)) t = `'${t}`; return `"${t.replaceAll('"', '""')}"`; };
+  const download = () => {
+    const out = [["bank_line", "date", "bank_text", "amount", "what_it_is", "documents", "what the recording shows", "what stood out", "decision", "note", "decided at"],
+      ...lines.map(l => { const d = done[l.bank_line]; return [l.bank_line, l.date, l.bank_text, l.amount, l.what_it_is, l.docs.map(x => x.path).join("; "), l.docs.map(x => STATE[x.state]).join("; "), l.flags.map(f => f.text).join(" "), d ? WORD[d.kind] : "Not reviewed", d?.text, d?.at]; })];
+    const a = el("a", { href: URL.createObjectURL(new Blob([out.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" })), download: "review.csv" }); a.click();
+  };
+  app.replaceChildren(
+    el("div", { className: "bar" }, el("button", { className: "link", onclick: () => go("") }, "Back to the month")),
+    el("h1", {}, left ? `${plural(left, "payment", "payments")} still to review` : back ? `Reviewed. ${plural(back, "payment goes", "payments go")} back.` : "You reviewed every payment"),
+    el("p", { className: "lead soft" }, "Decisions stay in this browser. They show what you clicked, and do not prove who you are."),
+    el("div", { className: "acts" }, el("button", { className: "act main", onclick: download }, "Download for Excel"), el("button", { className: "act", onclick: () => print() }, "Print"), el("button", { className: "act", onclick: () => { if (confirm("Remove all your decisions?")) { done = {}; try { localStorage.removeItem(KEY); } catch {} sheet(); } } }, "Start again")),
+    mine.length ? el("div", { className: "wide" }, el("table", {}, el("thead", {}, el("tr", {}, ["Date", "Payment"].map(t => el("th", {}, t)), el("th", { className: "num" }, "Amount"), el("th", {}, "Your decision"))),
+      el("tbody", {}, mine.map(l => el("tr", {}, el("td", { className: "num", style: "text-align: left" }, day(l.date)), el("td", {}, el("button", { className: "link", onclick: () => go(l.bank_line) }, l.what_it_is)), el("td", { className: "num" }, fmt(l.amount)), el("td", {}, WORD[done[l.bank_line].kind], done[l.bank_line].text ? `: ${done[l.bank_line].text}` : "")))))) : "");
+}
+
+const go = where => { if (location.hash.slice(1) === where) draw(); else location.hash = where; };
+function draw() {
+  const where = decodeURIComponent(location.hash.slice(1)), l = lines.find(x => x.bank_line && x.bank_line === where);
+  tip.hidden = true;
+  l ? one(l) : where === "run" ? run() : where === "sheet" ? sheet() : home();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", draw);
+addEventListener("keydown", e => {
+  if (/TEXTAREA|INPUT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const word = { ArrowLeft: "Previous", ArrowRight: "Next" }[e.key];
+  [...document.querySelectorAll(".bar button")].find(b => b.textContent === word)?.click();
+});
+draw();
 </script>
 </body>
 </html>

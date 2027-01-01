@@ -1,18 +1,22 @@
 # Controller review (prototype)
 
-A rough prototype, not a product. It is not part of agent-trace, and nothing here is ready for real books.
+A rough prototype, not a product. It is not part of agent-trace, and it is not ready for real books.
 
-An AI agent does a bank reconciliation: it explains every line on the bank statement. agent-trace records what the agent did. This page puts the two together, for the person who has to sign.
+An AI agent does a bank reconciliation: it explains every line on the bank statement and proposes what to write in the books. agent-trace records what the agent did. This page shows the person who has to sign how the books change, and how the agent got there.
 
-Open [demo/real-run.html](demo/real-run.html) after downloading it. No install is needed.
+It works like a code review. The books are the code, the agent's entries are the diff, and the timeline is the history behind each change.
+
+Download [demo/real-run.html](demo/real-run.html) and open it in a browser. No install is needed.
 
 ## What the page shows
 
-- **Needs an answer.** Lines the agent could not settle, with the question to ask and a place to keep the answer.
-- **Look at these.** Lines where a simple check found something.
-- **Nothing stood out.** Everything else, with the documents the agent never fully saw at the top.
-- **The proof.** The document itself, with a tick on each line that came back to the agent.
-- **How the agent did the work.** Its steps in plain words, with the exact command one click away.
+1. **The month.** Bank, customers and suppliers, before and after, and whether the bank total matches the statement.
+2. **Each dot is one payment.** Filter to the ones that need an answer, are worth a look, or are simple. Search for a customer or an amount.
+3. **One payment, as a timeline.** Money arrived, what the books said, what each document says, what the agent's scripts returned, which options it weighed, and its answer.
+4. **Before and after** for that payment, next to the decision: looks right, send back, or save an answer.
+5. **How the agent did the month.** Every recorded step, with the exact command one click away.
+
+In the timeline, a filled dot is on file or recorded. A hollow dot is the agent's own words. A yellow dot is a gap.
 
 ## The demo
 
@@ -20,24 +24,20 @@ The company, Pebble Chairs, is made up. So are its 135 bank lines and 130 invoic
 
 | Page | What it is |
 |---|---|
-| [demo/real-run.html](demo/real-run.html) | A real, recorded Claude Code run. It caught every trap we hid in the files |
-| [demo/with-planted-mistakes.html](demo/with-planted-mistakes.html) | The same run, with nine mistakes that we put in the sheet. The page flags eight |
+| [demo/real-run.html](demo/real-run.html) | A real, recorded Claude Code run |
+| [demo/with-planted-mistakes.html](demo/with-planted-mistakes.html) | The same run, with nine mistakes that we put in the agent's files |
 
-In the real run, Claude marked 128 lines ready from a document. For 118 of them, it was never shown the whole document. It printed all invoices at once, the output was too long, and it got only the first 2 KB. A script did the matching.
+The page flags all nine planted mistakes. We wrote both the mistakes and the checks, and added one check after the page missed a mistake, so this says little about real books.
 
-## Which part needs the recording
+## Where each part comes from
 
-| Check | Needs the recording |
+| Part | Source |
 |---|---|
-| Was the agent shown this document, all of it, some of it or none | Yes |
-| The steps in plain words | Yes |
-| The amount is not on the document | No |
-| The bank and the document differ | No |
-| One invoice is used for two payments | No |
-| The document has an unusual line that the agent did not mention | No |
-| The sheet has every bank line once, with the right amount | No |
-
-All eight planted mistakes were flagged by checks that do not need the recording. We wrote both the mistakes and the checks, so eight of nine says little about real books.
+| What the agent was shown, and when | The recording |
+| What its scripts and searches returned | The recording |
+| Totals, before and after, and every yellow flag about amounts | Worked out from the books, the statement and the entries. No AI and no recording |
+| Files the agent did not mention | A text search for the same name or number |
+| Options weighed, reasons and the answer | The agent's own files. They can be wrong or made up after the fact |
 
 ## Try it
 
@@ -51,9 +51,13 @@ python3 prototypes/controller-review/make_books.py /tmp/pebble
 printf 'capture:\n  tool_output_chars: 100000\n' > /tmp/pebble/.agent-strace.yaml
 ```
 
-The second command keeps long results whole. Without it the recording is cut at 1,000 characters, and the page says "unknown" more often.
+```bash
+cd /tmp/pebble && AGENT_TRACE_DIR=/tmp/pebble/.agent-traces claude
+```
 
-Start Claude Code in `/tmp/pebble`, paste [prompt.txt](prompt.txt), and wait for `reconciliation.csv`. Then:
+The second command keeps long results whole. `AGENT_TRACE_DIR` keeps the recording in one place: without it, the recording splits in two when the agent changes folder.
+
+Paste [prompt.txt](prompt.txt) and wait for the three CSV files. Then, from the root of the repository:
 
 ```bash
 python3 prototypes/controller-review/review.py /tmp/pebble --out review.html
@@ -67,9 +71,9 @@ python3 -m unittest discover -s prototypes/controller-review
 
 ## Limits
 
-- It knows one job (a bank reconciliation), one sheet layout and text files. It cannot read PDF or Excel files.
+- It knows one job (a bank reconciliation), one file layout and text files. It cannot read PDF or Excel files.
 - "Shown" means the text came back to the agent. It does not mean the agent understood it.
-- "Script only" means a command named the file or its folder. The script may have skipped the file.
-- The unusual-line check compares words with the other files in the folder. It needs at least ten, and a real folder with many layouts would raise more false alarms.
+- "Before" comes from two lists of open invoices and bills. There is no full ledger, so Sales, Costs and Fees show only the change.
+- The unusual-line check compares words with the other files in the folder. It needs at least ten, and a real folder would raise more false alarms.
 - Decisions stay in the browser. They are not proof of who signed.
 - The page holds the full text of the documents. Treat it like the books.

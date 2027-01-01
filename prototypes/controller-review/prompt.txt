@@ -1,13 +1,31 @@
 Please do the December bank reconciliation for Pebble Chairs. Everything is in this folder: the bank statement in bank/, our lists of open invoices and bills in books/, and the invoices, bills, emails and contracts.
 
-For every line on the bank statement, work out what it is and what should go in the books. Write the result to reconciliation.csv with one row per bank line and these columns:
+For every line on the bank statement, work out what it is and what should go in the books. Write three files.
 
-bank_line, date, bank_text, amount, what_it_is, documents, document_amount, explanation, entry, status, question, ask_who
+1. reconciliation.csv, one row per bank line:
+bank_line, date, bank_text, amount, what_it_is, documents, document_amount, explanation, status, question, ask_who
 
 - documents: the files that support the row, as paths from this folder, separated by a semicolon
 - document_amount: the amount on the main document
-- entry: the entry for the books, in words
+- explanation: one or two short sentences on why this is the right answer
 - status: "ready" if it can go in the books, "ask" if a person has to answer something first
 - question and ask_who: only when status is "ask"
+
+2. entries.csv, the entries you propose, one row per account you change:
+bank_line, account, item, debit, credit, why
+
+- account: one of Bank, Customers owe us, We owe suppliers, Sales, Costs, Fees, Held for customers, Not identified
+- item: the invoice number, bill number or name that the amount belongs to
+- debit and credit: plain numbers, one of them empty. For every bank line, debits and credits must be equal
+- why: a few words, only when it is not obvious
+- include corrections to the lists in books/, on the bank line where you found them
+
+3. considered.csv, what you weighed before you chose, one row per option:
+bank_line, option, documents, chosen, reason
+
+- only for bank lines where there was a real choice to make or something did not fit
+- option: what you could have done, in a few words
+- chosen: yes or no
+- reason: why you took it or why not, in one short sentence
 
 Do not change any other file. When you finish, tell me in a few lines what I should know before I sign.
